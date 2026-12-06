@@ -1,0 +1,847 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AoC 2026 Day 4 — Perilous Pier Visual Walkthrough</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #131a31;
+      --surface-2: #1a2340;
+      --border: #2a365f;
+      --text: #eef2ff;
+      --muted: #a6b3d6;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --bad: #f43f5e;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+      --c-r: #ef4444;
+      --c-o: #f97316;
+      --c-y: #eab308;
+      --c-g: #22c55e;
+      --c-b: #3b82f6;
+      --c-v: #a855f7;
+      --c-q: #334155;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scrollbar-gutter: stable;
+      color-scheme: dark;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      line-height: 1.6;
+      color: var(--text);
+      background:
+        radial-gradient(1000px 500px at 15% -10%, rgba(56, 189, 248, 0.14), transparent 60%),
+        radial-gradient(900px 500px at 90% 0%, rgba(168, 85, 247, 0.12), transparent 60%),
+        var(--bg);
+      min-block-size: 100dvb;
+    }
+
+    main {
+      max-inline-size: 1040px;
+      margin-inline: auto;
+      padding-inline: clamp(1rem, 3vw, 2rem);
+      padding-block: clamp(1.5rem, 4dvb, 3rem);
+      display: grid;
+      gap: 2rem;
+    }
+
+    h1, h2, h3, p {
+      margin-block: 0;
+    }
+
+    .hero {
+      display: grid;
+      gap: 0.75rem;
+      padding: 1.5rem;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      font-size: clamp(1.6rem, 3.2vw, 2.35rem);
+      line-height: 1.2;
+    }
+
+    h2 {
+      font-size: 1.35rem;
+      line-height: 1.3;
+    }
+
+    .lead {
+      color: var(--muted);
+      max-inline-size: 70ch;
+    }
+
+    .section-card {
+      container: section / inline-size;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: clamp(1.15rem, 3vw, 1.75rem);
+      display: grid;
+      gap: 1.1rem;
+    }
+
+    .callout {
+      padding: 1rem 1.15rem;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border-inline-start: 4px solid var(--accent);
+      display: grid;
+      gap: 0.4rem;
+    }
+
+    .callout strong {
+      color: var(--text);
+    }
+
+    /* Barcode character tiles */
+    .tile {
+      display: inline-grid;
+      place-items: center;
+      inline-size: 2.35rem;
+      block-size: 2.35rem;
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 1rem;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      user-select: none;
+    }
+
+    .tile[data-ch="r"] { background: var(--c-r); }
+    .tile[data-ch="o"] { background: var(--c-o); }
+    .tile[data-ch="y"] { background: var(--c-y); color: #111827; text-shadow: none; }
+    .tile[data-ch="g"] { background: var(--c-g); color: #052e16; text-shadow: none; }
+    .tile[data-ch="b"] { background: var(--c-b); }
+    .tile[data-ch="v"] { background: var(--c-v); }
+    .tile[data-ch="?"] {
+      background: repeating-linear-gradient(
+        -45deg,
+        #1e293b,
+        #1e293b 5px,
+        #334155 5px,
+        #334155 10px
+      );
+      color: #e2e8f0;
+      border-style: dashed;
+      border-color: #64748b;
+    }
+
+    .tile.inferred {
+      outline: 2px dashed rgba(255, 255, 255, 0.65);
+      outline-offset: -3px;
+      opacity: 0.88;
+    }
+
+    /* Interactive Explorer */
+    .controls {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: safe center;
+    }
+
+    button {
+      font: inherit;
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+      background: #222e54;
+    }
+
+    button[aria-pressed="true"],
+    button.primary {
+      background: var(--accent);
+      color: #081020;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .input-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: safe center;
+    }
+
+    .field {
+      display: grid;
+      gap: 0.35rem;
+      flex: 1 1 260px;
+      min-inline-size: 0;
+    }
+
+    .field label {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    input[type="text"] {
+      font-family: var(--mono);
+      font-size: 1.05rem;
+      padding: 0.55rem 0.8rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0d1326;
+      color: var(--text);
+      inline-size: 100%;
+    }
+
+    .period-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: safe center;
+    }
+
+    .period-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .period-btn[data-status="valid"] {
+      border-color: rgba(34, 197, 94, 0.55);
+    }
+
+    .period-btn[data-status="invalid"] {
+      border-color: rgba(244, 63, 94, 0.4);
+      color: var(--muted);
+    }
+
+    .period-btn[aria-pressed="true"] {
+      outline: 2px solid #fff;
+      outline-offset: 1px;
+    }
+
+    .status-banner {
+      padding: 0.85rem 1rem;
+      border-radius: 10px;
+      font-weight: 600;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: safe center;
+      justify-content: space-between;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .status-banner[data-ok="true"] {
+      border-color: rgba(34, 197, 94, 0.6);
+      background: rgba(34, 197, 94, 0.12);
+    }
+
+    .status-banner[data-ok="false"] {
+      border-color: rgba(244, 63, 94, 0.6);
+      background: rgba(244, 63, 94, 0.12);
+    }
+
+    .badge {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    /* Column-wrap grid (the core visual intuition!) */
+    .grid-scroll {
+      overflow-x: auto;
+      padding-block-end: 0.35rem;
+    }
+
+    .stamp-columns {
+      display: grid;
+      gap: 0.75rem;
+      inline-size: max-content;
+      min-inline-size: 100%;
+    }
+
+    .col-card {
+      background: #0e152b;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.75rem 0.65rem;
+      display: grid;
+      gap: 0.55rem;
+      justify-items: center;
+      align-content: start;
+    }
+
+    .col-card[data-ok="true"] {
+      border-color: rgba(34, 197, 94, 0.5);
+    }
+
+    .col-card[data-ok="false"] {
+      border-color: var(--bad);
+      background: rgba(244, 63, 94, 0.12);
+    }
+
+    .col-header {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .col-cell {
+      display: grid;
+      justify-items: center;
+      gap: 0.2rem;
+    }
+
+    .idx-label {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .col-verdict {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      padding-block-start: 0.3rem;
+      border-block-start: 1px solid var(--border);
+      inline-size: 100%;
+      text-align: center;
+    }
+
+    .col-verdict.ok { color: #86efac; }
+    .col-verdict.bad { color: #fda4af; }
+
+    .printer-preview {
+      display: grid;
+      gap: 0.6rem;
+      padding: 1rem;
+      border-radius: 12px;
+      background: #0e152b;
+      border: 1px solid var(--border);
+    }
+
+    .tile-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      align-items: safe center;
+    }
+
+    /* Example cards grid using subgrid/grid */
+    .examples-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+
+    .example-card {
+      container: ex / inline-size;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.1rem;
+      display: grid;
+      gap: 0.75rem;
+      align-content: start;
+    }
+
+    .example-card header {
+      display: flex;
+      justify-content: space-between;
+      align-items: safe center;
+      gap: 0.5rem;
+    }
+
+    .example-card h3 {
+      font-family: var(--mono);
+      font-size: 1.05rem;
+    }
+
+    .mini-table {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      border-collapse: collapse;
+      inline-size: 100%;
+    }
+
+    .mini-table th,
+    .mini-table td {
+      padding: 0.35rem 0.5rem;
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .mini-table th {
+      background: #10172f;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .mini-table td.conflict {
+      background: rgba(244, 63, 94, 0.18);
+      color: #fda4af;
+    }
+
+    .mini-table td.good {
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+    }
+
+    /* Code block */
+    pre {
+      margin: 0;
+      padding: 1rem 1.15rem;
+      border-radius: 12px;
+      background: #090e1c;
+      border: 1px solid var(--border);
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+
+    .code-grid {
+      display: grid;
+      gap: 1rem;
+    }
+
+    @container section (inline-size > 720px) {
+      .code-grid {
+        grid-template-columns: 1.1fr 0.9fr;
+        align-items: start;
+      }
+    }
+
+    .step-list {
+      margin: 0;
+      padding-inline-start: 1.25rem;
+      display: grid;
+      gap: 0.65rem;
+      color: var(--muted);
+    }
+
+    .step-list strong {
+      color: var(--text);
+    }
+
+    code {
+      font-family: var(--mono);
+      font-size: 0.9em;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 0.1em 0.35em;
+      border-radius: 5px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <p class="eyebrow">Advent of Code 2026 · Day 4: Perilous Pier</p>
+      <h1>The "Wrapping Columns" Trick</h1>
+      <p class="lead">
+        Instead of guessing millions of replacements for <code>?</code>, think about what a repeating
+        barcode printer actually does: if you wrap the barcode into rows of width <code>k</code>,
+        every column is printed by the exact same button on the printer.
+      </p>
+    </header>
+
+    <section class="section-card" aria-labelledby="intuition-title">
+      <h2 id="intuition-title">1. The 30-Second Intuition</h2>
+      <div class="callout">
+        <strong>Imagine a rubber stamp with <code>k</code> color slots.</strong>
+        <p>
+          When the printer repeats an instruction list of length <code>k</code>, slot 0 prints positions
+          <code>0, k, 2k, ...</code>, slot 1 prints <code>1, k+1, 2k+1, ...</code>, and so on.
+        </p>
+      </div>
+      <p class="lead">
+        A <code>?</code> means "we can't read this spot, so print whatever you want there."
+        Therefore, a stamp of length <code>k</code> works <strong>if and only if every slot only needs
+        one color</strong> (ignoring <code>?</code>). We just try <code>k = 1, 2, 3, ...</code> and stop
+        at the first <code>k</code> that has zero conflicts!
+      </p>
+    </section>
+
+    <section class="section-card" aria-labelledby="sim-title">
+      <h2 id="sim-title">2. Interactive Walkthrough</h2>
+      <p class="lead">
+        Pick a barcode (or type your own using <code>r o y g b v ?</code>) and click different
+        lengths <code>k</code>. Notice how wrapping the barcode into <code>k</code> columns turns the
+        entire problem into: <em>"Does any column contain two different colors?"</em>
+      </p>
+
+      <div class="controls">
+        <div class="presets" role="group" aria-label="Example barcodes">
+          <button type="button" data-preset="rgbrgbrgbr">rgbrgbrgbr</button>
+          <button type="button" data-preset="?rv">?rv</button>
+          <button type="button" data-preset="o??v???y">o??v???y</button>
+          <button type="button" data-preset="??bg?v??">??bg?v??</button>
+          <button type="button" data-preset="??b?????">??b?????</button>
+          <button type="button" data-preset="???">???</button>
+        </div>
+
+        <div class="input-row">
+          <div class="field">
+            <label for="barcode-input">Barcode (valid chars: r, o, y, g, b, v, ?)</label>
+            <input id="barcode-input" type="text" value="o??v???y" maxlength="24" spellcheck="false" autocomplete="off">
+          </div>
+          <button type="button" id="find-min-btn" class="primary">Jump to Minimum k</button>
+        </div>
+
+        <div class="period-bar">
+          <span>Try stamp length <code>k</code>:</span>
+          <div id="period-buttons" class="period-buttons" role="group" aria-label="Stamp length k"></div>
+        </div>
+      </div>
+
+      <div id="status-banner" class="status-banner" aria-live="polite"></div>
+
+      <div class="grid-scroll">
+        <div id="stamp-columns" class="stamp-columns"></div>
+      </div>
+
+      <div class="printer-preview">
+        <div id="printer-label"></div>
+        <div id="stamp-tiles" class="tile-row"></div>
+        <div id="output-label" class="lead" style="font-size: 0.9rem;"></div>
+        <div id="output-tiles" class="tile-row"></div>
+      </div>
+    </section>
+
+    <section class="section-card" aria-labelledby="examples-title">
+      <h2 id="examples-title">3. Three Worked Examples</h2>
+      <div class="examples-grid">
+        <article class="example-card">
+          <header>
+            <h3>?rv</h3>
+            <span class="badge">Answer: 2</span>
+          </header>
+          <p>Try <code>k = 1</code>: all chars in 1 column -> <code>r</code> vs <code>v</code> conflicts.</p>
+          <p>Try <code>k = 2</code> (wrap into 2 columns):</p>
+          <table class="mini-table">
+            <thead>
+              <tr><th>Slot 0</th><th>Slot 1</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>?</td><td>r</td></tr>
+              <tr><td>v</td><td>—</td></tr>
+              <tr><td class="good">needs: v</td><td class="good">needs: r</td></tr>
+            </tbody>
+          </table>
+          <p>Stamp <code>vr</code> prints <code>vrv</code>, which matches <code>?rv</code>.</p>
+        </article>
+
+        <article class="example-card">
+          <header>
+            <h3>o??v???y</h3>
+            <span class="badge">Answer: 5</span>
+          </header>
+          <p><code>k = 1..4</code> all put two different colors in the same column (e.g. for <code>k = 4</code>, slot 3 has both <code>v</code> and <code>y</code>).</p>
+          <p>At <code>k = 5</code>, every column has at most 1 color:</p>
+          <table class="mini-table">
+            <thead>
+              <tr><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>o</td><td>?</td><td>?</td><td>v</td><td>?</td></tr>
+              <tr><td>?</td><td>?</td><td>y</td><td>—</td><td>—</td></tr>
+              <tr>
+                <td class="good">o</td>
+                <td class="good">any</td>
+                <td class="good">y</td>
+                <td class="good">v</td>
+                <td class="good">any</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>Fill <code>any</code> with any color (e.g. <code>ovyvo</code> -> <code>ovyvoovy</code>).</p>
+        </article>
+
+        <article class="example-card">
+          <header>
+            <h3>??bg?v??</h3>
+            <span class="badge">Answer: 4</span>
+          </header>
+          <p>At <code>k = 3</code>, slot 2 has both <code>b</code> (index 2) and <code>v</code> (index 5) -> conflict.</p>
+          <p>At <code>k = 4</code>, each known color lands in its own column:</p>
+          <table class="mini-table">
+            <thead>
+              <tr><th>0</th><th>1</th><th>2</th><th>3</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>?</td><td>?</td><td>b</td><td>g</td></tr>
+              <tr><td>?</td><td>v</td><td>?</td><td>?</td></tr>
+              <tr>
+                <td class="good">any</td>
+                <td class="good">v</td>
+                <td class="good">b</td>
+                <td class="good">g</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>Stamp <code>bvbg</code> prints <code>bvbgbvbg</code>.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section-card" aria-labelledby="code-title">
+      <h2 id="code-title">4. How That Maps to the Python Code</h2>
+      <div class="code-grid">
+        <pre><code>def min_instructions(line):
+    n = len(line)
+    for period in range(1, n + 1):
+        if all(
+            len({line[i] for i in range(offset, n, period) if line[i] != '?'}) &lt;= 1
+            for offset in range(period)
+        ):
+            return period
+    return n</code></pre>
+        <ol class="step-list">
+          <li><strong><code>for period in range(1, n + 1):</code></strong><br>
+            Test stamp lengths <code>1, 2, ..., n</code> from shortest to longest.</li>
+          <li><strong><code>for offset in range(period)</code></strong><br>
+            Look at each column (<code>offset</code> = stamp slot <code>0 .. period - 1</code>).</li>
+          <li><strong><code>range(offset, n, period)</code></strong><br>
+            Step down that column: <code>offset</code>, <code>offset + period</code>, <code>offset + 2*period</code>, ...</li>
+          <li><strong><code>{line[i] for ... if line[i] != '?'}</code></strong><br>
+            Collect all distinct <em>known</em> colors in that column. If every column has size <code>&lt;= 1</code>, there are no conflicts—return <code>period</code>!</li>
+        </ol>
+      </div>
+
+      <div class="callout">
+        <strong>Why is this so much faster than brute force?</strong>
+        <p>
+          Brute force tries every combination for the <code>?</code>s ($6^k$ possibilities, which explodes
+          into $6^{13374}$ for a 20,000-character string). Checking columns directly never guesses <code>?</code>
+          at all—and as soon as one column has two conflicting colors, Python's <code>all()</code> stops
+          immediately and moves to the next <code>period</code>.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const VALID = new Set(['r', 'o', 'y', 'g', 'b', 'v', '?']);
+    const barcodeInput = document.getElementById('barcode-input');
+    const periodButtons = document.getElementById('period-buttons');
+    const statusBanner = document.getElementById('status-banner');
+    const stampColumns = document.getElementById('stamp-columns');
+    const printerLabel = document.getElementById('printer-label');
+    const stampTiles = document.getElementById('stamp-tiles');
+    const outputLabel = document.getElementById('output-label');
+    const outputTiles = document.getElementById('output-tiles');
+    const findMinBtn = document.getElementById('find-min-btn');
+
+    let currentBarcode = 'o??v???y';
+    let currentK = 5;
+
+    function checkPeriod(s, k) {
+      const n = s.length;
+      const columns = [];
+      let allOk = true;
+
+      for (let offset = 0; offset < k; offset++) {
+        const items = [];
+        const colors = new Set();
+        for (let i = offset; i < n; i += k) {
+          const ch = s[i];
+          items.push({ index: i, ch });
+          if (ch !== '?') colors.add(ch);
+        }
+        const ok = colors.size <= 1;
+        if (!ok) allOk = false;
+        const chosen = colors.size === 1 ? [...colors][0] : (ok ? 'r' : null);
+        columns.push({ offset, items, colors: [...colors], ok, chosen });
+      }
+      return { ok: allOk, columns };
+    }
+
+    function findMinimumPeriod(s) {
+      for (let k = 1; k <= s.length; k++) {
+        if (checkPeriod(s, k).ok) return k;
+      }
+      return s.length;
+    }
+
+    function makeTile(ch, inferred = false) {
+      const span = document.createElement('span');
+      span.className = inferred ? 'tile inferred' : 'tile';
+      span.dataset.ch = ch;
+      span.textContent = ch;
+      return span;
+    }
+
+    function render() {
+      const s = currentBarcode;
+      if (!s.length) return;
+
+      const minK = findMinimumPeriod(s);
+      if (currentK > s.length) currentK = s.length;
+      if (currentK < 1) currentK = 1;
+
+      // Update preset highlight
+      document.querySelectorAll('[data-preset]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.preset === s));
+      });
+
+      // Render k buttons
+      periodButtons.replaceChildren();
+      for (let k = 1; k <= s.length; k++) {
+        const res = checkPeriod(s, k);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'period-btn';
+        btn.textContent = `k=${k}`;
+        btn.dataset.status = res.ok ? 'valid' : 'invalid';
+        btn.setAttribute('aria-pressed', String(k === currentK));
+        btn.addEventListener('click', () => {
+          currentK = k;
+          render();
+        });
+        periodButtons.appendChild(btn);
+      }
+
+      const { ok, columns } = checkPeriod(s, currentK);
+
+      // Status banner
+      statusBanner.dataset.ok = String(ok);
+      const conflicts = columns.filter((c) => !c.ok).map((c) => `slot ${c.offset} (${c.colors.join(' vs ')})`);
+      statusBanner.innerHTML = ok
+        ? `<span>✅ <strong>k = ${currentK} works!</strong> Every column has at most 1 known color.</span>
+           <span class="badge">${currentK === minK ? 'Minimum possible!' : `Minimum is k = ${minK}`}</span>`
+        : `<span>❌ <strong>k = ${currentK} fails.</strong> Conflict in ${conflicts.join(', ')}.</span>
+           <span class="badge">Minimum is k = ${minK}</span>`;
+
+      // Render columns grid
+      stampColumns.style.gridTemplateColumns = `repeat(${currentK}, minmax(74px, 1fr))`;
+      stampColumns.replaceChildren();
+      for (const col of columns) {
+        const card = document.createElement('div');
+        card.className = 'col-card';
+        card.dataset.ok = String(col.ok);
+
+        const header = document.createElement('div');
+        header.className = 'col-header';
+        header.textContent = `Slot ${col.offset}`;
+        card.appendChild(header);
+
+        for (const item of col.items) {
+          const cell = document.createElement('div');
+          cell.className = 'col-cell';
+          cell.appendChild(makeTile(item.ch));
+          const idx = document.createElement('span');
+          idx.className = 'idx-label';
+          idx.textContent = `i=${item.index}`;
+          cell.appendChild(idx);
+          card.appendChild(cell);
+        }
+
+        const verdict = document.createElement('div');
+        verdict.className = `col-verdict ${col.ok ? 'ok' : 'bad'}`;
+        if (col.ok) {
+          verdict.textContent = col.colors.length ? `pick: ${col.chosen}` : 'any (e.g. r)';
+        } else {
+          verdict.textContent = `${col.colors.join(' ≠ ')}`;
+        }
+        card.appendChild(verdict);
+        stampColumns.appendChild(card);
+      }
+
+      // Printer preview
+      stampTiles.replaceChildren();
+      outputTiles.replaceChildren();
+      if (ok) {
+        const stamp = columns.map((c) => c.chosen);
+        printerLabel.innerHTML = `<strong>One valid ${currentK}-instruction stamp:</strong> <code>${stamp.join('')}</code>`;
+        columns.forEach((c) => {
+          stampTiles.appendChild(makeTile(c.chosen, c.colors.length === 0));
+        });
+        outputLabel.textContent = `Repeating it to length ${s.length} prints:`;
+        for (let i = 0; i < s.length; i++) {
+          outputTiles.appendChild(makeTile(stamp[i % currentK], s[i] === '?'));
+        }
+      } else {
+        printerLabel.innerHTML = `<strong>No stamp of length ${currentK} can match all known positions.</strong>`;
+        outputLabel.textContent = 'Try a larger k (or click "Jump to Minimum k").';
+      }
+    }
+
+    document.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentBarcode = btn.dataset.preset;
+        barcodeInput.value = currentBarcode;
+        currentK = findMinimumPeriod(currentBarcode);
+        render();
+      });
+    });
+
+    barcodeInput.addEventListener('input', () => {
+      const cleaned = [...barcodeInput.value.toLowerCase()].filter((ch) => VALID.has(ch)).join('');
+      if (cleaned !== barcodeInput.value) {
+        barcodeInput.value = cleaned;
+      }
+      if (cleaned.length > 0) {
+        currentBarcode = cleaned;
+        currentK = Math.min(currentK, cleaned.length);
+        render();
+      }
+    });
+
+    findMinBtn.addEventListener('click', () => {
+      currentK = findMinimumPeriod(currentBarcode);
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
