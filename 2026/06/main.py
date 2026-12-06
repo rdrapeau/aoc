@@ -74,10 +74,10 @@ def main():
 			if node in anchors or node == '2026':
 				continue
 
-			n_distances = [dist(grid, node, a) for a in anchors]
-			new_point = manhattan_trilateration(anchors.values(), n_distances)
+			new_point = manhattan_trilateration(anchors.values(), [dist(grid, node, a) for a in anchors])
 			if len(new_point) == 1:
-				ans = manhattan_trilateration(list(anchors.values()) + new_point, distances + [dist(grid, '2026', node)])
+				anchors[node] = new_point[0]
+				ans = manhattan_trilateration(anchors.values(), [dist(grid, '2026', a) for a in anchors])
 				if len(ans) == 1:
 					break
 
