@@ -1,0 +1,17 @@
+X_1 = (PB_1 + Q_1) / 2
+X_2 = (PB_2 + Q_2) / 2
+
+Q_1 = H_1 - 62
+Q_2 = H_2 - 62
+
+PB_1 = (PVPN_1 + NQMB_1) / 2
+PB_2 = (PVPN_2 + NQMB_2) / 2
+
+NQMB_1 = 19877
+NQMB_2 = 19131
+
+NQMB_1 = (HN_1 + GWPS_1) / 2
+NQMB_2 = (HN_2 + GWPS_2) / 2
+
+GWPS_1 = MRVGG_1 + 10
+GWPS_2 = MRVGG_2 - 152
